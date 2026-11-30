@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /visitors/{visitorId} {
+      allow read: if request.auth != null && request.auth.uid == visitorId;
+      allow create: if request.auth != null
+        && request.auth.uid == visitorId
+        && request.resource.data.keys().hasOnly(['name', 'consentGiven', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.consentGiven == true;
+      allow update: if request.auth != null
+        && request.auth.uid == visitorId
+        && request.resource.data.keys().hasOnly(['name', 'consentGiven', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.consentGiven == true;
+      allow delete: if false;
+    }
+
+    match /photos/{photoId} {
+      allow read: if request.auth != null && resource.data.consent == true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['visitorId', 'name', 'storagePath', 'consent', 'createdAt'])
+        && request.resource.data.visitorId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100
+        && request.resource.data.consent == true
+        && request.resource.data.storagePath.matches('photos/' + request.auth.uid + '/[A-Za-z0-9-]+')
+        && request.resource.data.createdAt is timestamp;
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.visitorId == request.auth.uid;
+    }
+  }
+}
